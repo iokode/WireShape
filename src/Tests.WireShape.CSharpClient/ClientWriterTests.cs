@@ -32,7 +32,34 @@ public class ClientWriterTests
             new ApiParameter("code", typeof(TrackingCode), ApiParameterOrigin.Route, IsOptional: false)));
 
         // Assert
-        Assert.Contains("var url = $\"/consignments/{ApiCall.Segment(code)}\";", written);
+        Assert.Contains("var url = $\"consignments/{ApiCall.Segment(code)}\";", written);
+    }
+
+    /// <summary>
+    /// The URL of a call is relative to the base address of the <c>HttpClient</c>, so that a base address with a
+    /// path is where every call hangs from.
+    /// </summary>
+    [Fact]
+    public void ThePathOfACall_ShouldBeWrittenWithoutTheSlashTheRouteStartsWith()
+    {
+        // Act
+        var written = Write(BuildCall("ListAsync", "/consignments"));
+
+        // Assert
+        Assert.Contains("var url = $\"consignments\";", written);
+    }
+
+    [Fact]
+    public void AnActionWhoseRouteDoesNotStartWithASlash_ShouldBeRefused()
+    {
+        // Act
+        var writing = () => Write(BuildCall("ListAsync", "consignments"));
+
+        // Assert
+        var refused = Assert.Throws<ArgumentException>(writing);
+        Assert.Equal("actions", refused.ParamName);
+        Assert.Contains("'consignments'", refused.Message);
+        Assert.Contains("'ListAsync'", refused.Message);
     }
 
     [Fact]
