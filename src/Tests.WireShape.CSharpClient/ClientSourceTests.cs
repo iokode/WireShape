@@ -108,6 +108,22 @@ public class ClientSourceTests
         Assert.Contains("International", refused.Message);
     }
 
+    [Fact]
+    public void AModelWithAnActionWhoseRouteDoesNotStartWithASlash_ShouldBeRefusedAsTheArgumentItIs()
+    {
+        // Arrange
+        var calls = BuildCalls().Select(call => call with {Route = "consignments"}).ToArray();
+        var model = Shipments.Of(calls);
+
+        // Act
+        var writing = () => ClientSource.Write(model, "Shipping.Client", Shipments.NameOf);
+
+        // Assert
+        var refused = Assert.Throws<ArgumentException>(writing);
+        Assert.Equal("model", refused.ParamName);
+        Assert.Contains("'consignments'", refused.Message);
+    }
+
     private static ApiAction[] BuildCalls() => new[]
     {
         new ApiAction

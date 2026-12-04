@@ -460,6 +460,30 @@ public class WrittenClientTests
         Assert.Equal("/consignments", sent.PathAndQuery);
     }
 
+    /// <summary>
+    /// The base address of the <c>HttpClient</c> is where every call hangs from, path included, as long as it ends
+    /// in a slash.
+    /// </summary>
+    [Fact]
+    public async Task ACallThroughABaseAddressWithAPath_ShouldBeSentUnderThatPath()
+    {
+        // Act
+        var sent = await Call("ListAsync", null, "http://api.test/shipping/");
+
+        // Assert
+        Assert.Equal("/shipping/consignments", sent.PathAndQuery);
+    }
+
+    [Fact]
+    public async Task ACallAtTheRootThroughABaseAddressWithAPath_ShouldBeSentToThatPath()
+    {
+        // Act
+        var sent = await Call("ListAtTheRootAsync", null, "http://api.test/shipping/");
+
+        // Assert
+        Assert.Equal("/shipping/", sent.PathAndQuery);
+    }
+
     [Fact]
     public async Task ABodyOfACallWhoseMembersWereLeftOut_ShouldCarryNone()
     {
@@ -893,13 +917,16 @@ public class WrittenClientTests
     }
 
     /// <summary>
-    /// Makes a call of the written client of consignments with this value, and answers with what it sent: the
-    /// path and query of the request and the text of its body.
+    /// Makes a call of the written client of consignments with this value, through an <c>HttpClient</c> with this
+    /// base address, and answers with what it sent: the path and query of the request and the text of its body.
     /// </summary>
-    private static async Task<(string PathAndQuery, string? Body)> Call(string method, object? value)
+    private static async Task<(string PathAndQuery, string? Body)> Call(
+        string method,
+        object? value,
+        string baseAddress = "http://api.test")
     {
         var recording = new Recording();
-        using var http = new HttpClient(recording) {BaseAddress = new Uri("http://api.test")};
+        using var http = new HttpClient(recording) {BaseAddress = new Uri(baseAddress)};
         var client = Activator.CreateInstance(Type("ConsignmentsClient"), http)!;
 
         await (Task) client.GetType().GetMethod(method)!.Invoke(client, new[] {value, CancellationToken.None})!;
@@ -971,7 +998,8 @@ public class WrittenClientTests
             })
         };
 
-        // A change sent as a body, and the same object as what the query of a listing carries.
+        // A change sent as a body, and the same object as what the query of a listing carries, at a path and at
+        // the root.
         var actions = new[]
         {
             new ApiAction
@@ -989,6 +1017,15 @@ public class WrittenClientTests
                 Route = "/consignments",
                 Controller = "Consignments",
                 MethodName = "ListAsync",
+                Parameters = new[] {new ApiParameter("filter", typeof(Amendment), ApiParameterOrigin.Query, true)},
+                Result = null
+            },
+            new ApiAction
+            {
+                Method = "GET",
+                Route = "/",
+                Controller = "Consignments",
+                MethodName = "ListAtTheRootAsync",
                 Parameters = new[] {new ApiParameter("filter", typeof(Amendment), ApiParameterOrigin.Query, true)},
                 Result = null
             }

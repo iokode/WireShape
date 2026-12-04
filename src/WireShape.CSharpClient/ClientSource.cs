@@ -32,7 +32,8 @@ public static class ClientSource
     /// </param>
     /// <exception cref="ArgumentException">
     /// The model holds something no client can be written for: a union two of whose alternatives arrive looking
-    /// the same, so that nothing could tell which of them came.
+    /// the same, so that nothing could tell which of them came; or an action whose route does not start with a
+    /// slash.
     /// </exception>
     public static string Write(
         ApiModel model,
@@ -48,7 +49,16 @@ public static class ClientSource
         }
 
         var clients = new ClientWriter(model, names, clientNameOf);
-        clients.Write(model.Actions);
+
+        // The actions the writer refuses are those of the model: the refusal is of this argument.
+        try
+        {
+            clients.Write(model.Actions);
+        }
+        catch (ArgumentException refused) when (refused.ParamName == "actions")
+        {
+            throw new ArgumentException(refused.Message, nameof(model), refused);
+        }
 
         // After the clients, because asking for the name of a type is what queues its declaration: what has to
         // be written is known once every call has been written and not before.

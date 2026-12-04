@@ -29,8 +29,17 @@ public sealed class ClientWriter(ApiModel model, TypeNames names, Func<string, s
     /// calls of that controller. Every type a call mentions is asked of the names, which is what puts it in the
     /// queue of what has to be declared.
     /// </summary>
+    /// <exception cref="ArgumentException">The route of an action does not start with a slash.</exception>
     public void Write(IReadOnlyList<ApiAction> actions)
     {
+        if (actions.FirstOrDefault(action => !action.Route.StartsWith('/')) is { } unrooted)
+        {
+            throw new ArgumentException(
+                $"The route '{unrooted.Route}' of '{unrooted.MethodName}' does not start with a slash, and the " +
+                "route of an action always does.",
+                nameof(actions));
+        }
+
         foreach (var controller in actions.GroupBy(action => action.Controller).OrderBy(group => group.Key))
         {
             WriteClient(controller.Key, controller.ToArray());
@@ -99,11 +108,12 @@ public sealed class ClientWriter(ApiModel model, TypeNames names, Func<string, s
 
     /// <summary>
     /// The path of the call, with what belongs to the path put into it and what belongs to the query hung off
-    /// it.
+    /// it. It is written without the slash the route starts with, so that it is resolved against the base address
+    /// of the <c>HttpClient</c> and hangs from its path, rather than from the root of its host.
     /// </summary>
     private void WriteUrl(ApiAction action)
     {
-        var route = action.Route;
+        var route = action.Route[1..];
         foreach (var parameter in action.Parameters.Where(parameter =>
                      parameter.Origin == ApiParameterOrigin.Route))
         {
