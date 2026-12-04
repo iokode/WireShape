@@ -45,7 +45,11 @@ Three things it does not decide:
 
 ## The address it calls
 
-A client calls through the `HttpClient` it is given, and the URL of each call is relative to the `BaseAddress` of that `HttpClient`, so give it one that ends in a slash. With `https://example.com/flights/`, a booking is read from `https://example.com/flights/bookings/QX7F2P`. Without the slash, `flights` is the last segment of the base address and not a directory, and resolving a relative URL against it drops that segment: the booking would be read from `https://example.com/bookings/QX7F2P`.
+A client calls through the `HttpClient` it is given, and the URL of each call is relative to the `BaseAddress` of that
+`HttpClient`, so give it one that ends in a slash. With `https://example.com/flights/`, a booking is read from
+`https://example.com/flights/bookings/QX7F2P`. Without the slash, `flights` is the last segment of the base address and
+not a directory, and resolving a relative URL against it drops that segment: the booking would be read from
+`https://example.com/bookings/QX7F2P`.
 
 ## What it writes for each thing that travels
 
